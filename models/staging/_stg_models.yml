@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_newsapi__articulos
+    description: "Artículos de NewsAPI limpios y tipados, con la fecha convertida a hora de Paraguay."
+    columns:
+      - name: articulo_url
+        description: "URL del artículo (clave natural)."
+        tests: [not_null, unique]
+      - name: medio
+        description: "Nombre del medio."
+        tests: [not_null]
+      - name: autor
+        description: "Autor, o 'Sin autor' si viene vacío."
+        tests: [not_null]
+      - name: publicado_local
+        description: "Fecha y hora de publicación en hora de Paraguay."
+        tests: [not_null]
+
+  - name: stg_openweather__clima
+    description: "Mediciones de clima de OpenWeather con los campos JSON extraídos y tipados."
+    columns:
+      - name: ciudad_id
+        tests: [not_null]
+      - name: medido_local
+        description: "Momento de la medición en la hora local de la ciudad."
+        tests: [not_null]
+      - name: temperatura
+        description: "Temperatura en °C."
+        tests: [not_null]
+      - name: humedad
+        description: "Humedad relativa (%)."

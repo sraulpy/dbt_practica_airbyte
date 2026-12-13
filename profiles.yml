@@ -1,0 +1,12 @@
+# Perfil de conexión a MotherDuck.
+# El token NO se guarda acá: se lee de la variable de entorno MOTHERDUCK_TOKEN.
+#   PowerShell:  $env:MOTHERDUCK_TOKEN = "tu_token"
+dbt_practica_airbyte:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "md:practica_airbyte"
+      settings:
+        motherduck_token: "{{ env_var('MOTHERDUCK_TOKEN') }}"
+      threads: 4

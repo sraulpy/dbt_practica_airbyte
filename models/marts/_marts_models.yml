@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  # ---------------- Modelo dimensional (Star Schema) ----------------
+  - name: dim_fecha
+    description: "Dimensión de fecha conformada, compartida por los dos hechos. Un registro por día."
+    columns:
+      - name: fecha_key
+        description: "Clave de fecha con formato AAAAMMDD."
+        tests: [not_null, unique]
+      - name: dia_semana
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
+  - name: dim_medio
+    description: "Dimensión de medios de comunicación."
+    columns:
+      - name: medio_key
+        tests: [not_null, unique]
+
+  - name: dim_autor
+    description: "Dimensión de autores de los artículos."
+    columns:
+      - name: autor_key
+        tests: [not_null, unique]
+
+  - name: dim_ubicacion
+    description: "Dimensión de ubicaciones con mediciones de clima."
+    columns:
+      - name: ubicacion_key
+        tests: [not_null, unique]
+
+  - name: dim_condicion
+    description: "Dimensión de condiciones climáticas de OpenWeather."
+    columns:
+      - name: condicion_key
+        tests: [not_null, unique]
+
+  - name: fct_articulos
+    description: "Hechos de artículos publicados. Grano: un artículo."
+    columns:
+      - name: articulo_key
+        tests: [not_null, unique]
+      - name: fecha_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fecha')
+                field: fecha_key
+      - name: medio_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_medio')
+                field: medio_key
+      - name: autor_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_autor')
+                field: autor_key
+
+  - name: fct_clima
+    description: "Hechos de mediciones de clima. Grano: una medición por ubicación."
+    columns:
+      - name: medicion_key
+        tests: [not_null, unique]
+      - name: fecha_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_fecha')
+                field: fecha_key
+      - name: ubicacion_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_ubicacion')
+                field: ubicacion_key
+      - name: condicion_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_condicion')
+                field: condicion_key
+
+  # ---------------- Modelo OBT ----------------
+  - name: obt_noticias_clima
+    description: "One Big Table: un registro por artículo con el medio, la fecha y el clima del día desnormalizados."
+    columns:
+      - name: articulo_url
+        tests: [not_null, unique]
+      - name: clima_temp_prom
+        description: "Temperatura promedio del día en °C; vacía si ese día no hubo mediciones."

@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_articulos__enriquecidos
+    description: "Artículos con las claves de fecha (AAAAMMDD), medio y autor calculadas para el modelo dimensional."
+    columns:
+      - name: articulo_url
+        tests: [not_null, unique]
+      - name: fecha_key
+        tests: [not_null]
+      - name: medio_key
+        tests: [not_null]
+      - name: autor_key
+        tests: [not_null]
+
+  - name: int_clima__diario
+    description: "Clima resumido por ciudad y día: promedios, extremos, condición predominante y cantidad de mediciones."
+    columns:
+      - name: fecha_key
+        tests: [not_null]
+      - name: mediciones
+        description: "Cantidad de mediciones de ese día."
+        tests: [not_null]

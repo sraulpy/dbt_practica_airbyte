@@ -1,0 +1,63 @@
+version: 2
+
+sources:
+  - name: airbyte
+    description: "Tablas crudas cargadas por Airbyte en MotherDuck (destino MotherDuck, esquema main)."
+    database: practica_airbyte
+    schema: main
+    loaded_at_field: _airbyte_extracted_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+
+    tables:
+      - name: everything
+        description: "Artículos de NewsAPI (endpoint /v2/everything, búsqueda 'paraguay'). Un registro por artículo."
+        columns:
+          - name: url
+            description: "URL del artículo; identifica cada registro."
+            tests:
+              - not_null
+              - unique
+          - name: title
+            description: "Título del artículo."
+          - name: author
+            description: "Autor; puede venir vacío."
+          - name: source
+            description: "JSON con el id y el nombre del medio."
+          - name: publishedat
+            description: "Fecha y hora de publicación (UTC)."
+            tests:
+              - not_null
+          - name: _airbyte_extracted_at
+            description: "Momento en que Airbyte extrajo el registro."
+
+      - name: clima_actual
+        description: "Clima actual de OpenWeather (endpoint /data/2.5/weather) cargado por el conector propio 'Openweather Current'. Un registro por medición."
+        columns:
+          - name: id
+            description: "Id de la ciudad en OpenWeather."
+            tests:
+              - not_null
+          - name: name
+            description: "Nombre de la ciudad o barrio."
+          - name: dt
+            description: "Momento de la medición (epoch, UTC)."
+            tests:
+              - not_null
+          - name: timezone
+            description: "Desfase horario de la ciudad en segundos."
+          - name: main
+            description: "JSON con temperatura, sensación térmica, mínimas, máximas, humedad y presión."
+          - name: weather
+            description: "Arreglo JSON con la condición climática."
+          - name: wind
+            description: "JSON con velocidad y dirección del viento."
+          - name: clouds
+            description: "JSON con el porcentaje de nubosidad."
+          - name: coord
+            description: "JSON con latitud y longitud."
+          - name: sys
+            description: "JSON con el país y horarios de amanecer y atardecer."
+          - name: _airbyte_extracted_at
+            description: "Momento en que Airbyte extrajo el registro."
