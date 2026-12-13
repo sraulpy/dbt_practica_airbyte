@@ -2,22 +2,51 @@ version: 2
 
 models:
   - name: int_articulos__enriquecidos
-    description: "Artículos con las claves de fecha (AAAAMMDD), medio y autor calculadas para el modelo dimensional."
+    description: >
+      Artículos con las claves que usa el modelo dimensional: clave de fecha (AAAAMMDD) y claves
+      sustitutas de medio y autor (hash MD5). Un registro por artículo.
     columns:
       - name: articulo_url
-        tests: [not_null, unique]
+        description: "URL del artículo; clave natural."
+        data_tests: [not_null, unique]
+      - name: fecha
+        description: "Fecha de publicación en hora de Paraguay."
       - name: fecha_key
-        tests: [not_null]
+        description: "{{ doc('fecha_key') }}"
+        data_tests: [not_null]
+      - name: hora_publicacion
+        description: "Hora del día (0 a 23) en que se publicó el artículo, en hora de Paraguay."
       - name: medio_key
-        tests: [not_null]
+        description: "Clave sustituta del medio: MD5 de medio_id y nombre del medio."
+        data_tests: [not_null]
       - name: autor_key
-        tests: [not_null]
+        description: "Clave sustituta del autor: MD5 del nombre del autor."
+        data_tests: [not_null]
 
   - name: int_clima__diario
     description: "Clima resumido por ciudad y día: promedios, extremos, condición predominante y cantidad de mediciones."
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["ciudad_id", "fecha"]
     columns:
+      - name: ciudad_id
+        description: "Id de la ciudad en OpenWeather."
+      - name: fecha
+        description: "Fecha local de las mediciones."
       - name: fecha_key
-        tests: [not_null]
+        description: "{{ doc('fecha_key') }}"
+        data_tests: [not_null]
+      - name: temp_promedio
+        description: "Temperatura promedio del día, en °C."
+      - name: temp_maxima
+        description: "Temperatura máxima registrada en el día, en °C."
+      - name: temp_minima
+        description: "Temperatura mínima registrada en el día, en °C."
+      - name: humedad_promedio
+        description: "Humedad relativa promedio del día, en %."
+      - name: condicion_predominante
+        description: "Condición climática más frecuente del día."
       - name: mediciones
-        description: "Cantidad de mediciones de ese día."
-        tests: [not_null]
+        description: "Cantidad de mediciones registradas ese día."
+        data_tests: [not_null]

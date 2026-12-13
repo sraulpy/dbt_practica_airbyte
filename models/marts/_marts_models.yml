@@ -3,94 +3,192 @@ version: 2
 models:
   # ---------------- Modelo dimensional (Star Schema) ----------------
   - name: dim_fecha
-    description: "Dimensión de fecha conformada, compartida por los dos hechos. Un registro por día."
+    description: "Dimensión de fecha conformada, compartida por fct_articulos y fct_clima. Un registro por día, sin huecos entre la primera y la última fecha con datos."
     columns:
       - name: fecha_key
-        description: "Clave de fecha con formato AAAAMMDD."
-        tests: [not_null, unique]
+        description: "{{ doc('fecha_key') }}"
+        data_tests: [not_null, unique]
+      - name: fecha
+        description: "Fecha calendario."
+        data_tests: [not_null, unique]
+      - name: anio
+        description: "Año."
+      - name: mes
+        description: "Mes (1 a 12)."
+      - name: dia
+        description: "Día del mes."
+      - name: dia_semana_num
+        description: "Día de la semana ISO (1 = lunes, 7 = domingo)."
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+                max_value: 7
       - name: dia_semana
-        tests:
+        description: "Nombre del día de la semana en español."
+        data_tests:
           - accepted_values:
               arguments:
                 values: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+      - name: es_fin_de_semana
+        description: "Verdadero si la fecha cae sábado o domingo."
 
   - name: dim_medio
-    description: "Dimensión de medios de comunicación."
+    description: "Dimensión de medios de comunicación que publicaron los artículos."
     columns:
       - name: medio_key
-        tests: [not_null, unique]
+        description: "Clave sustituta del medio (MD5)."
+        data_tests: [not_null, unique]
+      - name: medio_id
+        description: "Identificador del medio en NewsAPI, si existe."
+      - name: medio
+        description: "Nombre del medio."
+        data_tests: [not_null]
+      - name: dominio
+        description: "Dominio web del medio."
 
   - name: dim_autor
     description: "Dimensión de autores de los artículos."
     columns:
       - name: autor_key
-        tests: [not_null, unique]
+        description: "Clave sustituta del autor (MD5)."
+        data_tests: [not_null, unique]
+      - name: autor
+        description: "Nombre del autor, o 'Sin autor'."
+        data_tests: [not_null]
 
   - name: dim_ubicacion
-    description: "Dimensión de ubicaciones con mediciones de clima."
+    description: "Dimensión de ubicaciones donde se mide el clima."
     columns:
       - name: ubicacion_key
-        tests: [not_null, unique]
+        description: "Clave de la ubicación (id de ciudad de OpenWeather)."
+        data_tests: [not_null, unique]
+      - name: ciudad
+        description: "Nombre de la ciudad o barrio."
+      - name: pais
+        description: "Código ISO del país."
+      - name: latitud
+        description: "Latitud."
+      - name: longitud
+        description: "Longitud."
+      - name: zona_horaria_seg
+        description: "Desfase horario respecto de UTC, en segundos."
 
   - name: dim_condicion
-    description: "Dimensión de condiciones climáticas de OpenWeather."
+    description: "Dimensión de condiciones climáticas según los códigos de OpenWeather."
     columns:
       - name: condicion_key
-        tests: [not_null, unique]
+        description: "Código de condición de OpenWeather."
+        data_tests: [not_null, unique]
+      - name: grupo
+        description: "Grupo de la condición (Clouds, Rain, Clear, etc.)."
+      - name: descripcion
+        description: "Descripción en español."
 
   - name: fct_articulos
     description: "Hechos de artículos publicados. Grano: un artículo."
+    data_tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1
     columns:
       - name: articulo_key
-        tests: [not_null, unique]
+        description: "Clave sustituta del artículo (MD5 de la URL)."
+        data_tests: [not_null, unique]
       - name: fecha_key
-        tests:
+        description: "{{ doc('fecha_key') }}"
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_fecha')
                 field: fecha_key
       - name: medio_key
-        tests:
+        description: "Clave del medio; referencia a dim_medio."
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_medio')
                 field: medio_key
       - name: autor_key
-        tests:
+        description: "Clave del autor; referencia a dim_autor."
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_autor')
                 field: autor_key
+      - name: articulo_url
+        description: "URL del artículo."
+      - name: titulo
+        description: "Título del artículo."
+      - name: publicado_local
+        description: "{{ doc('publicado_local') }}"
+      - name: hora_publicacion
+        description: "Hora del día de la publicación (0 a 23)."
+      - name: cantidad_articulos
+        description: "Métrica aditiva: siempre 1, para sumar artículos."
+      - name: cargado_en
+        description: "{{ doc('cargado_en') }}"
 
   - name: fct_clima
     description: "Hechos de mediciones de clima. Grano: una medición por ubicación."
     columns:
       - name: medicion_key
-        tests: [not_null, unique]
+        description: "Clave sustituta de la medición (MD5 de ciudad, momento de medición y momento de carga)."
+        data_tests: [not_null, unique]
       - name: fecha_key
-        tests:
+        description: "{{ doc('fecha_key') }}"
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_fecha')
                 field: fecha_key
       - name: ubicacion_key
-        tests:
+        description: "Clave de la ubicación; referencia a dim_ubicacion."
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_ubicacion')
                 field: ubicacion_key
       - name: condicion_key
-        tests:
+        description: "Clave de la condición; referencia a dim_condicion."
+        data_tests:
           - relationships:
               arguments:
                 to: ref('dim_condicion')
                 field: condicion_key
+      - name: medido_local
+        description: "Momento de la medición en hora local."
+      - name: temperatura
+        description: "Temperatura en °C."
+      - name: humedad
+        description: "Humedad relativa en %."
+      - name: cargado_en
+        description: "{{ doc('cargado_en') }}"
 
   # ---------------- Modelo OBT ----------------
   - name: obt_noticias_clima
-    description: "One Big Table: un registro por artículo con el medio, la fecha y el clima del día desnormalizados."
+    description: "One Big Table: un registro por artículo con el medio, la fecha y el clima del día desnormalizados, lista para tableros."
+    data_tests:
+      - dbt_expectations.expect_table_row_count_to_equal_other_table:
+          arguments:
+            compare_model: ref('fct_articulos')
     columns:
       - name: articulo_url
-        tests: [not_null, unique]
+        description: "URL del artículo."
+        data_tests: [not_null, unique]
+      - name: titulo
+        description: "Título del artículo."
+      - name: autor
+        description: "Autor del artículo."
+      - name: medio
+        description: "Nombre del medio."
+      - name: fecha
+        description: "Fecha de publicación en hora de Paraguay."
+      - name: dia_semana
+        description: "Día de la semana de la publicación."
       - name: clima_temp_prom
-        description: "Temperatura promedio del día en °C; vacía si ese día no hubo mediciones."
+        description: "Temperatura promedio de ese día en °C; vacía si ese día no hubo mediciones."
+      - name: clima_condicion
+        description: "Condición climática predominante de ese día."
+      - name: clima_mediciones
+        description: "Cantidad de mediciones de clima de ese día."

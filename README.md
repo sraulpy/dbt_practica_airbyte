@@ -22,12 +22,21 @@ clima_actual   ──▶ stg_openweather__clima ──▶ int_clima__diario ─�
                                           ╲──▶ dim_ubicacion, dim_condicion, fct_clima
 ```
 
-El proyecto incluye 43 tests de datos (`not_null`, `unique`, `accepted_values`, `relationships`) y control de frescura de las fuentes (`loaded_at_field: _airbyte_extracted_at`).
+## Calidad de datos y documentación
+
+| Tipo de test | Cantidad | Ejemplos |
+|---|---|---|
+| Genéricos de dbt | 48 | `not_null`, `unique`, `accepted_values`, `relationships` |
+| dbt-expectations | 8 | rangos de temperatura (−20 a 50 °C) y humedad (0 a 100 %), URL con regex `^https?://`, longitud de títulos, unicidad compuesta de `(ciudad_id, fecha)`, conteo de filas de `fct_articulos` y misma cantidad de filas entre la OBT y `fct_articulos` |
+| Singulares (`tests/`) | 3 | sin artículos con fecha futura, `temp_min <= temperatura <= temp_max`, `dim_fecha` sin huecos |
+
+También hay control de frescura de las fuentes (`loaded_at_field: _airbyte_extracted_at`). Todos los modelos y sus columnas clave están documentados en los archivos `_*.yml`, con bloques reutilizables en `models/docs.md`, que además definen la página de inicio de `dbt docs`.
 
 ## Requisitos
 
 - Python 3.10 o superior
 - `pip install dbt-duckdb`
+- Paquete [dbt-expectations](https://hub.getdbt.com/metaplane/dbt_expectations/latest/) (se instala con `dbt deps`)
 - Un token de MotherDuck (Settings → Access Tokens)
 
 ## Uso (Windows PowerShell)
@@ -36,6 +45,7 @@ El proyecto incluye 43 tests de datos (`not_null`, `unique`, `accepted_values`, 
 cd dbt_practica_airbyte
 $env:MOTHERDUCK_TOKEN = "tu_token"      # el token no se guarda en el repositorio
 
+dbt deps                  # instala dbt-expectations (packages.yml)
 dbt debug                 # verifica la conexión
 dbt source freshness      # frescura de las tablas de Airbyte
 dbt build                 # crea los modelos y corre los tests

@@ -1,0 +1,9 @@
+version: 2
+
+data_tests:
+  - name: assert_articulos_sin_fecha_futura
+    description: "Ningún artículo puede tener fecha de publicación posterior a mañana."
+  - name: assert_clima_temp_min_menor_o_igual_max
+    description: "En cada medición, temp_min <= temperatura <= temp_max (con 0,5 °C de tolerancia)."
+  - name: assert_dim_fecha_sin_huecos
+    description: "dim_fecha tiene exactamente un registro por día entre la primera y la última fecha."

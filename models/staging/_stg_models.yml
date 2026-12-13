@@ -2,31 +2,104 @@ version: 2
 
 models:
   - name: stg_newsapi__articulos
-    description: "Artículos de NewsAPI limpios y tipados, con la fecha convertida a hora de Paraguay."
+    description: >
+      Artículos de NewsAPI limpios y tipados. Un registro por artículo. Renombra las columnas al español,
+      reemplaza el autor vacío por 'Sin autor', extrae el medio del JSON `source` y convierte la fecha de
+      publicación de UTC a la hora de Paraguay (UTC-3).
     columns:
       - name: articulo_url
-        description: "URL del artículo (clave natural)."
-        tests: [not_null, unique]
-      - name: medio
-        description: "Nombre del medio."
-        tests: [not_null]
+        description: "URL del artículo; clave natural del modelo."
+        data_tests:
+          - not_null
+          - unique
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^https?://"
+      - name: titulo
+        description: "Título del artículo, sin espacios al inicio ni al final."
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_value_lengths_to_be_between:
+              arguments:
+                min_value: 5
+                max_value: 500
       - name: autor
-        description: "Autor, o 'Sin autor' si viene vacío."
-        tests: [not_null]
+        description: "Autor del artículo, o 'Sin autor' si NewsAPI no lo informa."
+        data_tests: [not_null]
+      - name: medio_id
+        description: "Identificador del medio en NewsAPI; vacío en muchos medios."
+      - name: medio
+        description: "Nombre del medio de comunicación."
+        data_tests: [not_null]
+      - name: dominio
+        description: "Dominio web del medio, extraído de la URL (sin 'www.')."
+      - name: publicado_utc
+        description: "Fecha y hora de publicación en UTC, tal como la informa NewsAPI."
       - name: publicado_local
-        description: "Fecha y hora de publicación en hora de Paraguay."
-        tests: [not_null]
+        description: "{{ doc('publicado_local') }}"
+        data_tests: [not_null]
+      - name: cargado_en
+        description: "{{ doc('cargado_en') }}"
 
   - name: stg_openweather__clima
-    description: "Mediciones de clima de OpenWeather con los campos JSON extraídos y tipados."
+    description: >
+      Mediciones de clima de OpenWeather con los campos JSON extraídos y tipados. Un registro por medición
+      y ubicación. Convierte el momento de la medición (epoch) a fecha y hora local de la ciudad.
     columns:
       - name: ciudad_id
-        tests: [not_null]
+        description: "Id de la ciudad en OpenWeather."
+        data_tests: [not_null]
+      - name: ciudad
+        description: "Nombre de la ciudad o barrio que OpenWeather asigna a las coordenadas."
+      - name: pais
+        description: "Código ISO del país (por ejemplo, PY)."
+      - name: latitud
+        description: "Latitud de la ubicación consultada."
+      - name: longitud
+        description: "Longitud de la ubicación consultada."
+      - name: zona_horaria_seg
+        description: "Desfase horario de la ciudad respecto de UTC, en segundos."
+      - name: condicion_id
+        description: "Código de condición climática de OpenWeather (por ejemplo, 804 = nublado)."
+      - name: condicion_grupo
+        description: "Grupo de la condición (Clouds, Rain, Clear, etc.)."
+      - name: condicion_descripcion
+        description: "Descripción de la condición en español."
+      - name: medido_utc
+        description: "Momento de la medición en UTC."
       - name: medido_local
         description: "Momento de la medición en la hora local de la ciudad."
-        tests: [not_null]
+        data_tests: [not_null]
       - name: temperatura
         description: "Temperatura en °C."
-        tests: [not_null]
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: -20
+                max_value: 50
+      - name: sensacion_termica
+        description: "Sensación térmica en °C."
+      - name: temp_min
+        description: "Temperatura mínima observada en el área, en °C."
+      - name: temp_max
+        description: "Temperatura máxima observada en el área, en °C."
       - name: humedad
-        description: "Humedad relativa (%)."
+        description: "Humedad relativa, en %."
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: presion
+        description: "Presión atmosférica, en hPa."
+      - name: viento_velocidad
+        description: "Velocidad del viento, en m/s."
+      - name: viento_direccion
+        description: "Dirección del viento, en grados."
+      - name: nubosidad
+        description: "Porcentaje de cielo cubierto."
+      - name: visibilidad
+        description: "Visibilidad, en metros."
+      - name: cargado_en
+        description: "{{ doc('cargado_en') }}"

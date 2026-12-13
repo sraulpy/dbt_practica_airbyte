@@ -16,7 +16,7 @@ sources:
         columns:
           - name: url
             description: "URL del artículo; identifica cada registro."
-            tests:
+            data_tests:
               - not_null
               - unique
           - name: title
@@ -27,7 +27,7 @@ sources:
             description: "JSON con el id y el nombre del medio."
           - name: publishedat
             description: "Fecha y hora de publicación (UTC)."
-            tests:
+            data_tests:
               - not_null
           - name: _airbyte_extracted_at
             description: "Momento en que Airbyte extrajo el registro."
@@ -37,13 +37,13 @@ sources:
         columns:
           - name: id
             description: "Id de la ciudad en OpenWeather."
-            tests:
+            data_tests:
               - not_null
           - name: name
             description: "Nombre de la ciudad o barrio."
           - name: dt
             description: "Momento de la medición (epoch, UTC)."
-            tests:
+            data_tests:
               - not_null
           - name: timezone
             description: "Desfase horario de la ciudad en segundos."
